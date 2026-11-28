@@ -168,7 +168,6 @@ return {
 			},
 		},
 
-		-- Gomu Gomu no Axe: wind up, then one big smash a few studs in front.
 		['Dodge Counter'] = {
 			Base = {
 				Cooldown = 0.5,
@@ -177,7 +176,7 @@ return {
 				Speed = 1,
 				Animation_Speed = 1,
 
-				Smash_Time = 0.55,
+				Smash_Time = 0.4,
 				Smash_Offset = vector.create(0, 0, -3),
 				Smash_Size = vector.create(14, 8, 14),
 
@@ -203,7 +202,6 @@ return {
 			},
 		},
 
-		-- Gomu Gomu no Rocket: pull back, launch forward, carry whoever gets hit, release at the end.
 		['Quick Assist'] = {
 			Base = {
 				Cooldown = 1,
