@@ -12,11 +12,16 @@ local AbilityClass = require(Client.Classes.Ability)
 local Ability = AbilityClass.new(true)
 
 Ability:ConnectHook(GameEnum.AbilityHooks.BeforeBeginConnection, function(Agent)
-	Ability:Increase(Agent, 'Count', {Limit = 5})
+	Ability:Increase(Agent, 'Count', {Limit = 3})
 end)
 
 const function HandleKiCharge(Caster: Types.ClientAgent)
 	Ability:Save(Caster, "Charging", true)
+
+	const StopIt = Ability:Get(Caster, "KiChargeAnim")
+	if typeof(StopIt) == 'function' then
+		StopIt()
+	end
 
 	local Track = Ability:PlayAnimation(Caster, "Vegeta.Abilities.M1.Startup", {Active_Time = 0.45, Fade = .175})
 	local HasCharged = false;
@@ -35,6 +40,10 @@ const function HandleKiCharge(Caster: Types.ClientAgent)
 			Track = Ability:PlayAnimation(Caster, "Vegeta.Abilities.M1.Loop", {})
 			Caster:AddTag('HoldingKiCharge', 1e12)
 			Ability:Effect("Vegeta_KiCharge", Caster)
+			Ability:Save(Caster, "KiChargeAnim", function()
+				Track:Stop(.125)
+				Ability:Save(Caster, "KiChargeAnim", nil)
+			end)
 			HasCharged = true; 
 		end
 
@@ -72,26 +81,30 @@ function Ability:Play(Caster: Types.Caster, _, State, Context)
 	end
 
 	--
-	local Attack_Time = Ability:FromData('Attack_State_Time', M1_Count)
-	Ability:Begin(Caster, {
+	const Sequence = Ability:Begin(Caster, {
 		{0, function()
-			Caster:SwitchState('Attacking', Attack_Time / (Ability:FromData('Speed') or 1))
-
-			local Track = Ability:PlayAnimation(Caster, 'Template.Abilities.M1.'.. math.clamp(1 + M1_Count % 2, 1, 2) , {
+			Ability:PlayAnimation(Caster, 'Vegeta.Abilities.M1.'..M1_Count , {
 				Fade = .1,
-				Active_Time = Attack_Time + .25,
 			})
+		end}
+	}, true)
 
-			Ability:Save(Caster, 'M1_Track', Track)
-		end,},
+	for i = 0, 1, 0.1 do
+		const Attack_Data = Ability:FromData("Attack_Data", M1_Count + i)
+		if Attack_Data == nil then
+			continue
+		end
 
-		{.18, function()
-			Ability:CreateHitbox(Caster, Vector3.zAxis*-3, Vector3.one * 5, function(Target: Types.ClientEnemy)
+		Ability:UseAttackData(Sequence, Caster, Attack_Data, {
+			Size = vector.create(6, 6, 6),
+			Offset = vector.create(0, 0, -3),
+			Hit_Function = function(Target)
 				Ability:Hit(Caster, Target, {})
-			end)
-		end,},
-	})
+			end
+		})
+	end
 
+	Sequence:Start()
 end
 
 return Ability
