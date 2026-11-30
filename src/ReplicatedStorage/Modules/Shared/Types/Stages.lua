@@ -31,6 +31,13 @@ export type Stage_Key_Event = {
 		Key/Name to a cutscene that plays as soon as a player reaches this area
 	]]
 	Cutscene: string?,
+
+	--[[
+		Name of a client VFX module (under Components/VFX) played for every player when this
+		event starts, after its cutscene. Meant for cosmetic world changes, e.g. fading out
+		decoration once the fight begins. The module gets no arguments.
+	]]
+	OnTriggerEffect: string?,
 	Actions: {
 		[Action]: string,
 	},

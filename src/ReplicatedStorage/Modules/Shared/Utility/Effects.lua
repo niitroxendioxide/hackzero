@@ -51,10 +51,10 @@ export type TweenGoals = {
 	[string]: any?,
 }
 
-function EffectUtil:Tween(Object: Instance, Info: {number | string | boolean | nil}, Goals: TweenGoals)
+function EffectUtil:Tween(Object: Instance, Info: {number | string | boolean | nil}, Goals: TweenGoals): Tween?
 	--
 	if (Object == nil) then
-		return
+		return nil
 	end
 
 	local Time, Ease, Direction = Info[1] :: number, (Info[2] or 'Linear') :: string, (Info[3] or 'Out') :: string;
@@ -157,6 +157,44 @@ function EffectUtil:FadeOutBeams(Object: Beam, Info: { number | string | boolean
 	return task.spawn(DoTween)
 end
 
+
+--[[
+	Fades a cosmetic object (and everything under it) out of the world, then destroys it.
+	Particles and trails stop emitting, beams fade through their transparency sequence,
+	parts / decals / lights are tweened out.
+	@param Object Instance the root to fade (a part, model or folder)
+	@param Time number how long the fade takes, defaults to 1
+	@param KeepObject boolean? leave the faded instances in place instead of destroying them
+]]
+function EffectUtil:FadeOutObject(Object: Instance, Time: number?, KeepObject: boolean?)
+	local Duration = Time or 1
+	local Targets = Object:GetDescendants()
+	table.insert(Targets, Object)
+
+	local LongestLifetime = 0
+
+	for _, Target in Targets do
+		if Target:IsA("ParticleEmitter") then
+			Target.Enabled = false
+			LongestLifetime = math.max(LongestLifetime, Target.Lifetime.Max)
+		elseif Target:IsA("Trail") then
+			Target.Enabled = false
+			LongestLifetime = math.max(LongestLifetime, Target.Lifetime)
+		elseif Target:IsA("Beam") then
+			EffectUtil:FadeOutBeams(Target, { Duration, 'Quad' })
+		elseif Target:IsA("BasePart") or Target:IsA("Decal") then -- Decal covers Texture
+			EffectUtil:Tween(Target, { Duration, 'Quad' }, { Transparency = 1 })
+		elseif Target:IsA("Light") then
+			EffectUtil:Tween(Target, { Duration, 'Quad' }, { Brightness = 0 })
+		elseif Target:IsA("Highlight") then
+			EffectUtil:Tween(Target, { Duration, 'Quad' }, { FillTransparency = 1, OutlineTransparency = 1 })
+		end
+	end
+
+	if not KeepObject then
+		EffectUtil:CleanUp(Object, math.max(Duration, LongestLifetime))
+	end
+end
 
 function EffectUtil:FromGui<T>(name: string): T & GuiObject
 	local PlayerGui = Players.LocalPlayer.PlayerGui

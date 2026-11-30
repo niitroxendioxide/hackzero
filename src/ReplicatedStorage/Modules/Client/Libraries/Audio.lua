@@ -41,6 +41,28 @@ export type EmitterAttachment = Attachment & {
     AudioEmitter: AudioEmitter,
 }
 
+-- AudioPlayer doesn't print anything when an asset fails to load (e.g. the
+-- experience lacks permission to use it on live servers), so warn once per asset.
+const LOAD_CHECK_DELAY = 3
+const WarnedAssets: { [string]: boolean } = {}
+
+function WatchLoad(p_Emitter: EmitterAttachment)
+    local Player = p_Emitter.AudioPlayer
+    local Asset = Player.Asset
+    if WarnedAssets[Asset] then
+        return
+    end
+
+    task.delay(LOAD_CHECK_DELAY, function()
+        if WarnedAssets[Asset] or Player.Parent == nil or Player.Asset ~= Asset or Player.IsReady then
+            return
+        end
+
+        WarnedAssets[Asset] = true
+        warn(`[Audio] {Asset} did not load after {LOAD_CHECK_DELAY}s. Check that the experience has permission to use this asset.`)
+    end)
+end
+
 function CreateEmitter(p_Location: vector, p_AudioId: string): EmitterAttachment
     local AudioAttachment = Instance.new("Attachment")
     AudioAttachment.Visible = false-- RunService:IsStudio()
@@ -145,7 +167,8 @@ end
 function AudioLib:PlayFromSound(p_Track: Sound, p_CreationData: AudioCreationData): EmitterAttachment
     local Emitter = self:Create(p_Track.SoundId, p_CreationData) :: EmitterAttachment
 
-    Emitter.AudioPlayer.Play()
+    Emitter.AudioPlayer:Play()
+    WatchLoad(Emitter)
 
     Emitter.AudioPlayer.Ended:Once(function()
         ReturnUsedEmitter(Emitter);
@@ -163,6 +186,7 @@ function AudioLib:PlayId(p_Id: string | number | { number }, p_CreationData: Aud
     local Emitter = self:Create(g_Id, p_CreationData) :: EmitterAttachment
 
     Emitter.AudioPlayer:Play()
+    WatchLoad(Emitter)
     Emitter.AudioPlayer.Ended:Once(function()
         ReturnUsedEmitter(Emitter);
     end)

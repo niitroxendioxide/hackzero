@@ -147,9 +147,10 @@ return {
                     Goal = {KillEnemies = 2},
                     EnemyBuffs = {},
                     NoBarriers = true,
+                    OnTriggerEffect = "Training_ClearEffectPart",
                     Enemies = {
                         [1] = {
-                            {Name = "Sorcerer", Amount = 2, Level = 60, Affected_Aura = true},
+                            {Name = "Pain", Amount = 1, Level = 60, Affected_Aura = true},
                             --{Name = "SandShinobi", Amount = 1, Level = 60, Affected_Aura = true},
                         }
                     },

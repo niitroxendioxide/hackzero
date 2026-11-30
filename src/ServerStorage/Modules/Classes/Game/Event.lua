@@ -99,6 +99,11 @@ function EventClass.Start(self: Types.EventClass, Trigger: BasePart?, Mission_St
         OneLoaded:Wait()
     end
 
+    -- Cosmetic world change tied to this trigger (a VFX module name), played for everyone in the match.
+    if typeof(EventData.OnTriggerEffect) == 'string' then
+        Replicator:Effect(EventData.OnTriggerEffect, {}, true)
+    end
+
     local TotalGoals = 0;
     for Goal, Value in (EventData.Goal or {}) do
         local Default = typeof(Value) == "number" and 0 or ''
