@@ -182,7 +182,7 @@ function EnemyClass:GetDirection()
 end
 
 function EnemyClass:IsMoving()
-	return self.__Movement.__Direction.Magnitude > 0 and self.__Movement.__World_Speed > 0
+	return self.__Movement.__Direction.Magnitude > 0 and self.__Movement.__World_Speed > 0 and self.__Status:GetState() == 'Idle'
 end
 
 function EnemyClass:IsWalking()
@@ -288,8 +288,14 @@ function EnemyClass:Init(Key: number, HasSpawnAnim: boolean)
 end
 
 function EnemyClass:Update(Delta: number)
+	-- busy: don't walk, but keep the server's direction, a move can land before our state ends
 	if self.__Status:GetState() ~= 'Idle' then
-		self:Move(Vector3.zero)
+		local Direction = self.__Movement.__Direction
+		self.__Movement.__Direction = Vector3.zero
+		self.__Movement:Update(Delta)
+		self.__Movement.__Direction = Direction
+
+		return
 	end
 
 	self.__Movement:Update(Delta)

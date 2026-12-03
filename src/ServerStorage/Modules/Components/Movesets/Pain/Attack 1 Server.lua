@@ -9,7 +9,7 @@ local Types = require(Shared.Types.Abilities)
 local AbilityClass = require(Classes.Combat.ServerAbility)
 local Rods = require(script.Parent.PainRods)
 
----- Shinra Tensei
+---- Shinra Tensei: fast, short-lived orb projectile
 local Ability = AbilityClass.new()
 
 function Ability:Play(Caster: Types.GenericCaster): ()
@@ -21,12 +21,16 @@ function Ability:Play(Caster: Types.GenericCaster): ()
 			Caster:SwitchState("Attacking", AttackStateTime)
 		end},
 
-		{0.6, function()
-			Ability:CreateHitbox(Caster, vector.create(0, 0, -10), vector.create(12, 8, 20), function(Target)
-				if Ability:Hit(Caster, Target, HitData) then
-					Rods:Impale(Caster, Target)
-				end
-			end)
+		{Ability:FromData("Shoot_Time"), function()
+			local Orb; do
+				Orb = Ability:CreateMovingHitbox(Caster, Caster:GetPivot() * CFrame.new(0, 1, -5), vector.create(8, 8, 8), Ability:FromData("Projectile_Speed"), Ability:FromData("Projectile_Time"), function(Target)
+					Orb:Destroy()
+
+					if Ability:Hit(Caster, Target, HitData) then
+						Rods:Impale(Caster, Target)
+					end
+				end, true)
+			end
 		end},
 	})
 end

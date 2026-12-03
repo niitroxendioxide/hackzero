@@ -16,7 +16,7 @@ return table.freeze({
         },
 
         --- PASSIVE, EASY, MEDIUM, HARD, EXTREME. Studio overrides this with DIFFICULTY below.
-        DIFFICULTY = 'EASY',
+        DIFFICULTY = 'EXTREME',
 
         --[[
             nil  -> defer to the stage act's `AutoGenerate` flag (DungeonEx/Intro sets it)
@@ -100,7 +100,7 @@ return table.freeze({
 
 
     --- PASSIVE, EASY, MEDIUM, HARD, EXTREME
-    DIFFICULTY = 'EASY', 
+    DIFFICULTY = 'EXTREME',
     USE_BORROW = true, -- whether to replace agents with lvl 60 max
     BORROWED_AGENT_LEVEL = 60,
     CHARACTERS_INVINCIBLE = false,

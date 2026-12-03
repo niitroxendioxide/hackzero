@@ -39,13 +39,17 @@ return {
 		-- Shinra Tensei
 		['Attack 1'] = {
 			Base = {
-				Cooldown = 3,
-				Range = 20,
+				Cooldown = 1.5,
+				Range = 45,
 				Speed = 1,
 				Animation_Speed = 1,
 
 				Attack_State_Time = 1.2,
-				Attack_Warning = 0.2,
+				Attack_Warning = 0.05, -- warn right away, first hit 0.4s+ later
+
+				Shoot_Time = 0.6,
+				Projectile_Speed = 110,
+				Projectile_Time = 0.5,
 
 				Hit = {
 					Damage = 60,
@@ -57,13 +61,13 @@ return {
 		-- Banshō Ten'in: Jidō
 		['Attack 2'] = {
 			Base = {
-				Cooldown = 5,
+				Cooldown = 4,
 				Range = 60,
 				Speed = 1,
 				Animation_Speed = 1,
 
 				Attack_State_Time = 2.2,
-				Attack_Warning = 0.1,
+				Attack_Warning = 0.05,
 
 				Rocks = 4,
 				Rock_Speed = 90,
@@ -71,6 +75,61 @@ return {
 				Hit = {
 					Damage = 35,
 					Stun = 0.35,
+				},
+			},
+		},
+
+		-- Black Receiver rods planted then launched with Shinra Tensei
+		['Attack 3'] = {
+			Base = {
+				Cooldown = 4,
+				Range = 40,
+				Speed = 1,
+				Animation_Speed = 1,
+
+				Attack_State_Time = 1.6,
+				Attack_Warning = 0.05,
+
+				Plant_Time = 0.5,
+				Launch_Time = 1,
+
+				Rods = 3,
+				Enraged_Rods = 6, -- at 50% hp or less
+				Y_Distance = 10, -- Y center, in front of Pain
+				Arm_Length = 3,
+				Rod_Speed = 80,
+				Rod_Time = 0.6,
+
+				Hit = {
+					Damage = 40,
+					Stun = 0.4,
+				},
+			},
+		},
+
+		-- Banshō Ten'in pull into a rod stab
+		['Attack 4'] = {
+			Base = {
+				Cooldown = 4,
+				Range = 30,
+				Speed = 1,
+				Animation_Speed = 1,
+
+				Attack_State_Time = 1.4,
+				Attack_Warning = 0.05,
+
+				Pull_Time = 0.45,
+				Pull_Duration = 0.25,
+				Stab_Time = 0.85,
+
+				Pull_Hit = {
+					Damage = 10,
+					Stun = 0.8,
+				},
+
+				Hit = {
+					Damage = 70,
+					Stun = 0.6,
 				},
 			},
 		},

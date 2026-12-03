@@ -297,6 +297,11 @@ local function UpdateEntityBehavior(Behavior: BehaviorTypes.EntityBehaviorState,
         local SkillName = CurrentPatternData.Skills[CurrentIndex]
         local NextSkill = CurrentPatternData.Skills[CurrentIndex + 1]
 
+        -- Begin would refuse it, and the clients would play an attack the server never runs
+        if Moveset:IsOnCooldown(Entity, SkillName) or not Moveset:Verify(Entity, SkillName) then
+            return
+        end
+
         Targets:MarkTarget(EntityTarget, Entity)
 
         Behavior.PatternProgress += 1;

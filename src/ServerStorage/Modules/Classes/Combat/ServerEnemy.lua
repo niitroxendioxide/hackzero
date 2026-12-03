@@ -58,6 +58,7 @@ function ServerEnemy.new(At: Vector3, Name: string, Level: number)
 	self.__Next_Attack = 'Skill 1'
 	self.__Tags = {}
 	self.__Snapfix = os.clock()
+	self.__Is_Boss = EnemyDBData.Is_Boss == true
 
 	return self
 end
@@ -94,6 +95,11 @@ end
 
 function ServerEnemy:EnterDazedState()
 	self:Move(Vector3.zero)
+
+	-- bosses ignore hit stun, max daze is their only stun window
+	if self.__Is_Boss and not self.__Status:IsKnocked() then
+		self:SwitchState('Stunned', self.__Status:GetStat('Daze_Length'))
+	end
 
 	return self.__Status:EnterDazedState()
 end
@@ -291,7 +297,7 @@ function ServerEnemy.ApplyTrueStun(self: Types.ServerEnemyClass, Duration: numbe
 end
 
 function ServerEnemy.Stun(self: Types.ServerEnemyClass, Time: number, is_airborne: boolean): ()
-	if self:IsFrozen() or self:IsTrueStun() then
+	if self:IsFrozen() or self:IsTrueStun() or self.__Is_Boss then
 		return
 	end
 

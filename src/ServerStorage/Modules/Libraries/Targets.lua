@@ -26,6 +26,10 @@ function Targets:SetDifficulty(Difficulty: string)
 end
 
 function Targets:MarkTarget(Target: any, Attacker: any)
+    if (typeof(Target) == 'table' and Target.__Player_Assigned) then
+        Target = Target.__Player_Assigned
+    end
+
     if Targets.__Marked_Targets[Target] ~= nil then
         return;
     end
@@ -34,6 +38,10 @@ function Targets:MarkTarget(Target: any, Attacker: any)
 end
 
 function Targets:FreeTarget(Target: any)
+    if (typeof(Target) == 'table' and Target.__Player_Assigned) then
+        Target = Target.__Player_Assigned
+    end
+
     Targets.__Marked_Targets[Target] = nil
 end
 
