@@ -12,6 +12,7 @@ local Client = ReplicatedStorage.Modules.Client
 local Types = require(Shared.Types.Abilities)
 local Effects = require(Shared.Utility.Effects)
 local Characters = require(Client.Libraries.Characters)
+local Enemies = require(Shared.Libraries.Enemies)
 
 -- own stream: the shared Effects RNG must not be advanced by cosmetic rolls
 local Rng = Random.new()
@@ -103,8 +104,9 @@ local function End(Caster: any, Cast: Cast)
 end
 
 local function Charge(Caster: any)
+    -- a shot orb is already flying, leave it be
     local Old = Cache[Caster]
-    if Old then
+    if Old and not Old.Shot then
         End(Caster, Old)
     end
 
@@ -187,17 +189,25 @@ local function Charge(Caster: any)
     end)
 end
 
-local function Shoot(Caster: any, Speed: number, Time: number)
+local function Shoot(Caster: any, Speed: number, Time: number, Angle: number?, Left: number?)
+    -- same aim as the server hitbox, Angle fans out the burst
+    local From = Caster:GetModel():GetPivot() * CFrame.Angles(0, math.rad(Angle or 0), 0) * ORB_OFFSET
+
+    -- nothing charged (missed the charge), make one on the spot
     local Cast = Cache[Caster]
-    if not Cast or Cast.Ended then
-        return
+    if not Cast or Cast.Ended or Cast.Shot then
+        Charge(Caster)
+        Cast = Cache[Caster]
     end
 
     Cast.Shot = true
 
-    -- straight ahead of the caster, same as the server hitbox
+    -- more shots coming: charge the next orb, rocks and all, during the burst delay
+    if (Left or 0) > 0 then
+        Charge(Caster)
+    end
+
     local Orb = Cast.Orb
-    local From = Caster:GetModel():GetPivot() * ORB_OFFSET
     Orb:PivotTo(CFrame.lookAt(Orb:GetPivot().Position, Orb:GetPivot().Position + From.LookVector))
 
     local Params = OverlapParams.new()
@@ -216,7 +226,15 @@ local function Shoot(Caster: any, Speed: number, Time: number)
     end, Params)
 end
 
-return function(Caster: Types.Caster, State: string, ...: any): ()
+return function(Caster: Types.Caster | number, State: string, ...: any): ()
+    -- the server sends shots with the enemy id
+    if typeof(Caster) == 'number' then
+        Caster = Enemies:GetEnemy(Caster)
+        if not Caster then
+            return
+        end
+    end
+
     if State == 'Charge' then
         Charge(Caster)
     elseif State == 'Shoot' then

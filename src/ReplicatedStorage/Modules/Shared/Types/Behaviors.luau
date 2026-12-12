@@ -12,6 +12,9 @@ export type PatternData = {
 
     -- Whether the sequence can be interrupted by causing dazed state on the opponent
     Interruptible: boolean,
+
+    -- Checked every behavior tick: when true it's picked over the random ones, and it's never picked randomly
+    Condition: (() -> (boolean))?,
 }
 
 export type PatternOption = {
@@ -34,6 +37,7 @@ export type EntityBehavior = {
     Phase: (Name: string, Priority: number, Condition: () -> ()) -> (),
     DefinePattern: (Name: string, Pattern: PatternData) -> (),
 
+    SetPatternGap: (Min: number, Max: number) -> (),
     SetBasePatterns: (PatternList: { PatternOption }) -> (),
     SetPatterns: (Phase: string, PatternList: { PatternOption }) -> (),
 
@@ -43,6 +47,11 @@ export type EntityBehavior = {
 export type EntityState = {
     Health: () -> (number),
     HealthPercent: () -> (number),
+
+    -- active player agents within Range
+    TargetsNear: (Range: number) -> (number),
+    -- longest time any player agent has stayed within Range, call it every tick so it keeps track
+    TimeNear: (Range: number) -> (number),
 }
 
 export type EntityBehaviorState = {
@@ -67,6 +76,10 @@ export type EntityBehaviorState = {
     },
     CurrentPattern: string,
     PatternProgress: number,
+
+    PatternGap: { number }?,
+    GapLength: number,
+    NextPatternAt: number,
     CurrentPhase: {
         Name: string,
         Priority: number,

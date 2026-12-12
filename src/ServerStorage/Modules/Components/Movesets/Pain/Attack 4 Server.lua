@@ -17,12 +17,24 @@ function Ability:Play(Caster: Types.GenericCaster): ()
 	local Range = Ability:FromData("Range")
 	local PullDuration = Ability:FromData("Pull_Duration")
 
+	-- maxed daze cancels the rest of the move (and drops Unstoppable, see ServerEnemy:EnterDazedState)
+	local function Dazed()
+		return Caster.__Status:IsKnocked()
+	end
+
 	Ability:Begin(Caster, {
 		{0, function()
 			Caster:SwitchState("Attacking", AttackStateTime)
+
+			-- still takes damage, but can't be grabbed and plays no hit anims
+			Caster:AddTag('Unstoppable', AttackStateTime)
 		end},
 
 		{Ability:FromData("Pull_Time"), function()
+			if Dazed() then
+				return
+			end
+
 			Ability:CreateHitbox(Caster, vector.create(0, 0, -Range / 2), vector.create(6, 8, Range), function(Target)
 				if not Ability:Hit(Caster, Target, Ability:FromData("Pull_Hit")) then
 					return
@@ -43,6 +55,10 @@ function Ability:Play(Caster: Types.GenericCaster): ()
 		end},
 
 		{Ability:FromData("Stab_Time"), function()
+			if Dazed() then
+				return
+			end
+
 			Ability:CreateHitbox(Caster, vector.create(0, 0, -3), vector.create(5, 6, 5), function(Target)
 				if Ability:Hit(Caster, Target, Ability:FromData("Hit")) then
 					Rods:Impale(Caster, Target)

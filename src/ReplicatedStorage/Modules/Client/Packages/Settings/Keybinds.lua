@@ -1,8 +1,8 @@
 return {
 	Controller = {
 		Move_Front = Enum.KeyCode.W,
-		Move_Back = Enum.KeyCode.A,
-		Move_Left = Enum.KeyCode.S,
+		Move_Back = Enum.KeyCode.S,
+		Move_Left = Enum.KeyCode.A,
 		Move_Right = Enum.KeyCode.D,
 
 		LockOn = Enum.KeyCode.ButtonR3,

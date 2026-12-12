@@ -233,6 +233,10 @@ function EnemyClass:Rotate(Target)
 end
 
 function EnemyClass:Hit(Data: {})
+	if self:HasTag('Unstoppable') then
+		return
+	end
+
 	return self.__Animator:Hit(Data)
 end
 

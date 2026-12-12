@@ -6,6 +6,15 @@ return {
 		Height = 3
 	},
 
+	-- ranged: likes to sit around his orb range, runs/dashes in, almost never dashes back
+	Movement = {
+		Preferred_Range = 28,
+		Run_Chance = 0.45,
+		Run_Speed = 18,
+		Dash_In_Chance = 0.3,
+		Dash_Back_Chance = 0.03,
+	},
+
 	--
 	Stats = {
 		Health = 656,
@@ -39,7 +48,7 @@ return {
 		-- Shinra Tensei
 		['Attack 1'] = {
 			Base = {
-				Cooldown = 1.5,
+				Cooldown = 0, -- the wait is between patterns (Pain_Behavior)
 				Range = 45,
 				Speed = 1,
 				Animation_Speed = 1,
@@ -61,7 +70,7 @@ return {
 		-- Banshō Ten'in: Jidō
 		['Attack 2'] = {
 			Base = {
-				Cooldown = 4,
+				Cooldown = 0,
 				Range = 60,
 				Speed = 1,
 				Animation_Speed = 1,
@@ -82,7 +91,7 @@ return {
 		-- Black Receiver rods planted then launched with Shinra Tensei
 		['Attack 3'] = {
 			Base = {
-				Cooldown = 4,
+				Cooldown = 0,
 				Range = 40,
 				Speed = 1,
 				Animation_Speed = 1,
@@ -110,7 +119,7 @@ return {
 		-- Banshō Ten'in pull into a rod stab
 		['Attack 4'] = {
 			Base = {
-				Cooldown = 4,
+				Cooldown = 0,
 				Range = 30,
 				Speed = 1,
 				Animation_Speed = 1,
@@ -130,6 +139,55 @@ return {
 				Hit = {
 					Damage = 70,
 					Stun = 0.6,
+				},
+			},
+		},
+
+		-- Shinra Tensei burst, 3 orbs in a fan with a fresh charge (rocks and all) between them
+		['Attack 6'] = {
+			Base = {
+				Cooldown = 0,
+				Range = 45,
+				Speed = 1,
+				Animation_Speed = 1,
+
+				Attack_State_Time = 1.2, -- plus the burst delays
+				Attack_Warning = 0.05,
+
+				Shoot_Time = 0.6,
+				Projectile_Speed = 110,
+				Projectile_Time = 0.5,
+
+				Shots = 3,
+				Burst_Delay = 0.5, -- the next orb's rocks need ~0.45 to rise and gather
+				Burst_Spread = 12, -- degrees between shots
+
+				Hit = {
+					Damage = 45,
+					Stun = 0.5,
+				},
+			},
+		},
+
+		-- Shinra Tensei 360 push, the behavior fires it when crowded or camped
+		['Attack 5'] = {
+			Base = {
+				Cooldown = 0,
+				Range = 26,
+				Speed = 1,
+				Animation_Speed = 1,
+
+				Attack_State_Time = 1.2,
+				Attack_Warning = 0.05,
+
+				Push_Time = 0.55,
+				Radius = 26,
+				Knock_Speed = 70,
+				Knock_Time = 0.3,
+
+				Hit = {
+					Damage = 55,
+					Stun = 0.7,
 				},
 			},
 		},

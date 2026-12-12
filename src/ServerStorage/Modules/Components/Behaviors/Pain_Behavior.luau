@@ -6,8 +6,8 @@ local Types = require(Shared.Types.Behaviors)
 return function(Behavior: Types.EntityBehavior, State: Types.EntityState)
 
     -- // Patterns
-    Behavior.DefinePattern('ShinraTensei', {
-        Skills = {'Attack 1'},
+    Behavior.DefinePattern('Push', {
+        Skills = {'Attack 1', 'Attack 1'},
     })
 
     Behavior.DefinePattern('Bansho', {
@@ -15,26 +15,41 @@ return function(Behavior: Types.EntityBehavior, State: Types.EntityState)
         Interruptible = true,
     })
 
-    Behavior.DefinePattern('RodBurst', {
-        Skills = {'Attack 3'},
+    Behavior.DefinePattern('RodTrap', {
+        Skills = {'Attack 3', 'Attack 1'},
     })
 
     Behavior.DefinePattern('PullStab', {
         Skills = {'Attack 4'},
     })
 
-    -- combos
-    Behavior.DefinePattern('PullPush', {
-        Skills = {'Attack 4', 'Attack 1'},
+    -- push them away, burst them on the way out, pull them back in
+    Behavior.DefinePattern('Repel', {
+        Skills = {'Attack 5', 'Attack 6', 'Attack 4'},
     })
 
-    Behavior.DefinePattern('RodsAndRocks', {
-        Skills = {'Attack 3', 'Attack 2'},
+    Behavior.DefinePattern('Barrage', {
+        Skills = {'Attack 6', 'Attack 2'},
     })
 
-    Behavior.DefinePattern('DoublePush', {
-        Skills = {'Attack 1', 'Attack 1'},
+    Behavior.DefinePattern('RodPull', {
+        Skills = {'Attack 3', 'Attack 4'},
     })
+
+    -- 360 push when crowded, or when someone hugs Pain for too long
+    Behavior.DefinePattern('AlmightyPush', {
+        Skills = {'Attack 5'},
+        CooldownTime = 8,
+        Condition = function()
+            local Crowded = State.TargetsNear(26) >= 2
+            local Camping = State.TimeNear(14) >= 4
+
+            return Crowded or Camping
+        end,
+    })
+
+    -- players get their window here, between patterns
+    Behavior.SetPatternGap(3, 4)
 
     --- // Phase changes
     Behavior.Phase('Enraged', 1, function()
@@ -45,20 +60,21 @@ return function(Behavior: Types.EntityBehavior, State: Types.EntityState)
 
     --- // Patterns
     Behavior.SetBasePatterns({
-        { Name = 'ShinraTensei', Weight = 2 },
+        { Name = 'Push', Weight = 2 },
         { Name = 'Bansho', Weight = 1 },
-        { Name = 'RodBurst', Weight = 2 },
+        { Name = 'RodTrap', Weight = 1 },
         { Name = 'PullStab', Weight = 2 },
-        { Name = 'PullPush', Weight = 1 },
-        { Name = 'DoublePush', Weight = 1 },
+        { Name = 'Repel', Weight = 1 },
+        { Name = 'AlmightyPush' },
     })
 
     Behavior.SetPatterns('Enraged', {
-        { Name = 'ShinraTensei', Weight = 1 },
+        { Name = 'Push', Weight = 1 },
         { Name = 'Bansho', Weight = 1 },
-        { Name = 'RodBurst', Weight = 1 },
-        { Name = 'PullPush', Weight = 2 },
-        { Name = 'RodsAndRocks', Weight = 2 },
-        { Name = 'DoublePush', Weight = 1 },
+        { Name = 'RodTrap', Weight = 1 },
+        { Name = 'Repel', Weight = 2 },
+        { Name = 'Barrage', Weight = 2 },
+        { Name = 'RodPull', Weight = 1 },
+        { Name = 'AlmightyPush' },
     })
 end

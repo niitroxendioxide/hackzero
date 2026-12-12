@@ -31,6 +31,21 @@ local RecruitList = require(Libraries.RecruitList)
 local Rng = Random.new()
 -- Seconds an enemy hit off a recruit keeps chasing whoever hit it.
 local PROVOKE_TIME = 4
+
+-- How enemies reposition, an enemy's DB `Movement` table overrides any of these.
+local DEFAULT_MOVEMENT = {
+	Preferred_Range = 22.5, -- walks/runs/dashes in when further than this
+
+	Run_Chance = 0.25,
+	Run_Speed = 16,
+	Run_Time = 1.2,
+
+	Dash_In_Chance = 0.2,
+	Dash_Back_Chance = 0.15, -- only when closer than half the preferred range
+	Dash_Speed = 55,
+	Dash_Time = 0.25,
+	Dash_Cooldown = 4,
+}
 local ServerEnemy = {} :: {new: (At: Vector3, Name: string) -> (), [string]: (self: Types.ServerEnemyClass, any) -> (any)}
 ServerEnemy.__index = ServerEnemy
 ServerEnemy.__tostring = function()
@@ -59,6 +74,12 @@ function ServerEnemy.new(At: Vector3, Name: string, Level: number)
 	self.__Tags = {}
 	self.__Snapfix = os.clock()
 	self.__Is_Boss = EnemyDBData.Is_Boss == true
+
+	self.__Movement_Data = table.clone(DEFAULT_MOVEMENT)
+	for Key, Value in EnemyDBData.Movement or {} do
+		self.__Movement_Data[Key] = Value
+	end
+	self.__Last_Dash = 0
 
 	return self
 end
@@ -95,6 +116,7 @@ end
 
 function ServerEnemy:EnterDazedState()
 	self:Move(Vector3.zero)
+	self:RemoveTag('Unstoppable')
 
 	-- bosses ignore hit stun, max daze is their only stun window
 	if self.__Is_Boss and not self.__Status:IsKnocked() then
@@ -264,12 +286,14 @@ function ServerEnemy.Update(self: Types.ServerEnemyClass, delta: number)
 
 		self.__Next = Rng:NextNumber(0.5, 3)
 
-		local Frontback = Rng:NextInteger(-1, 1)
-		if DistanceToTarget >= 22.5 then
-			Frontback = -1
-		end
+		if not (CurrentTarget and self:Reposition(DistanceToTarget)) then
+			local Frontback = Rng:NextInteger(-1, 1)
+			if DistanceToTarget >= self.__Movement_Data.Preferred_Range then
+				Frontback = -1
+			end
 
-		self:Move(Vector3.new(Rng:NextInteger(-1, 1), 0, Frontback))
+			self:Move(Vector3.new(Rng:NextInteger(-1, 1), 0, Frontback))
+		end
 	end
 
 	if (DistanceToTarget < 5) or self:GetState() ~= 'Idle' then
@@ -277,6 +301,36 @@ function ServerEnemy.Update(self: Types.ServerEnemyClass, delta: number)
 	end
 
 	self.__Movement:Update(delta)
+end
+
+--[[
+	Dash in, dash back or run in, depending on the preferred range. A timed Move, so it
+	replicates speed and time like any other, and nothing else can move it meanwhile.
+	Returns whether it did any of them.
+]]
+function ServerEnemy:Reposition(Distance: number): boolean
+	local Data = self.__Movement_Data
+	local Far = Distance > Data.Preferred_Range
+	local Close = Distance < Data.Preferred_Range * 0.5
+	local CanDash = os.clock() - self.__Last_Dash > Data.Dash_Cooldown
+
+	local Direction, Time, Speed
+	if CanDash and Far and Rng:NextNumber() < Data.Dash_In_Chance then
+		Direction, Time, Speed = Vector3.new(0, 0, -1), Data.Dash_Time, Data.Dash_Speed
+		self.__Last_Dash = os.clock()
+	elseif CanDash and Close and Rng:NextNumber() < Data.Dash_Back_Chance then
+		Direction, Time, Speed = Vector3.new(0, 0, 1), Data.Dash_Time, Data.Dash_Speed
+		self.__Last_Dash = os.clock()
+	elseif Far and Rng:NextNumber() < Data.Run_Chance then
+		Direction, Time, Speed = Vector3.new(0, 0, -1), Data.Run_Time, Data.Run_Speed
+	else
+		return false
+	end
+
+	self:Move(Direction, Time, Speed)
+	self.__Next = Time -- pick again right when it ends
+
+	return true
 end
 
 function ServerEnemy:GetId(): number

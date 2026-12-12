@@ -38,6 +38,9 @@ local SwapPackage = require(Client.Components.Movesets.Swap)
 --
 local M1_DRIFT_SPEED = 10
 
+-- sticks never rest at exactly 0, anything under this is treated as let go
+local STICK_DEADZONE = 0.2
+
 local INPUT_DIRECTIONS = {
 	['Front'] = Vector3.new(0, 0, -1),
 	['Back'] = Vector3.new(0, 0, 1),
@@ -285,8 +288,23 @@ function Controller:AddAgent(Name: string)
 	CharacterLibrary:Add(Player:GetAttribute("ReplicationId"), NewCharacter)
 end
 
+-- read every frame: change events can be missed (game processed, device swaps), which left you walking
+local function GetStickVector(): Vector3
+	for _, Input in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+		if Input.KeyCode == Enum.KeyCode.Thumbstick1 then
+			local Stick = Vector3.new(Input.Position.X, 0, -Input.Position.Y)
+
+			return if Stick.Magnitude > STICK_DEADZONE then Stick.Unit else Vector3.zero
+		end
+	end
+
+	return Vector3.zero
+end
+
 function Controller:GetCurrentMovementDirection(): Vector3
-	return workspace.CurrentCamera.CFrame:VectorToWorldSpace(Controller.__CurrentMovementVector) * Vector3.new(1, 0, 1)
+	local Vector = if Inputs:GetDevice() == GameEnum.Device.Console then GetStickVector() else Controller.__CurrentMovementVector
+
+	return workspace.CurrentCamera.CFrame:VectorToWorldSpace(Vector) * Vector3.new(1, 0, 1)
 end
 
 function Controller:ForCharacters(Callback: (Character: Types.CharacterClass) -> ())
@@ -312,26 +330,6 @@ function Controller:SetupKeybinds()
 			end,
 		})
 	end
-
-	UserInputService.InputChanged:Connect(function(InputObject: InputObject, GP: boolean)  
-		if GP then
-			return;
-		end
-
-		-- Necessary for console control
-		if Inputs:GetDevice() == GameEnum.Device.Console 
-			and InputObject.UserInputType == Enum.UserInputType.Gamepad1 
-			and InputObject.KeyCode == Enum.KeyCode.Thumbstick1 
-		then
-			local MovementVector = InputObject.Position.Unit
-			if MovementVector ~= MovementVector then
-				MovementVector = Vector3.zero
-			end
-
-			Controller.__CurrentMovementVector = Vector3.new(MovementVector.X, 0, -MovementVector.Y)
-
-		end
-	end)
 
 	Inputs:Bind('Jog', {
 		Release = false,

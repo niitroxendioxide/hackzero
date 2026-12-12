@@ -1,5 +1,6 @@
 ----
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -16,6 +17,7 @@ local BehaviorTypes = require(Shared.Types.Behaviors)
 local AbilityTypes = require(Shared.Types.Abilities)
 
 local Replicator = require(Libraries.Replicator)
+local Agents = require(Libraries.Agents)
 local Behaviors = require(Libraries.Behaviors)
 local Movesets = require(Libraries.Movesets)
 local Targets = require(Libraries.Targets)
@@ -43,6 +45,10 @@ local function CreateBehaviorConnector(): (BehaviorTypes.EntityBehavior, Behavio
         },
         CurrentPattern = "",
         PatternProgress = 1,
+
+        PatternGap = nil,
+        GapLength = 0,
+        NextPatternAt = 0,
 
         Cooldowns = {},
         Skills = {},
@@ -105,6 +111,11 @@ local function CreateBehaviorConnector(): (BehaviorTypes.EntityBehavior, Behavio
         BehaviorState.Patterns[Name] = Pattern
     end
 
+    -- rest Min-Max seconds after a pattern's last attack is over, players get their window there
+    function BehaviorConnector.SetPatternGap(Min: number, Max: number)
+        BehaviorState.PatternGap = { Min, Max }
+    end
+
     function BehaviorConnector.SetBasePatterns(Patterns: { BehaviorTypes.PatternOption })
         BehaviorConnector.SetPatterns('Base', Patterns)
     end
@@ -163,6 +174,57 @@ local function CreateState(Entity: AbilityTypes.ServerEnemy): (BehaviorTypes.Ent
         return math.floor((Hp / Max) * 100)
     end
 
+    local function ActiveAgents()
+        local List = {}
+        for _, Player in Players:GetPlayers() do
+            local Agent = Agents:GetCurrentActive(Player:GetAttribute('ReplicationId'))
+            if Agent and Agent:IsActive() then
+                table.insert(List, Agent)
+            end
+        end
+
+        return List
+    end
+
+    local function IsNear(Agent, Range: number): boolean
+        return (Agent:GetPivot().Position - Entity:GetPivot().Position).Magnitude <= Range
+    end
+
+    EntityState.TargetsNear = function(Range: number)
+        local Count = 0
+        for _, Agent in ActiveAgents() do
+            if IsNear(Agent, Range) then
+                Count += 1
+            end
+        end
+
+        return Count
+    end
+
+    local NearSince = {}
+    EntityState.TimeNear = function(Range: number)
+        local Longest = 0
+        local Now = os.clock()
+        local Seen = {}
+
+        for _, Agent in ActiveAgents() do
+            if IsNear(Agent, Range) then
+                NearSince[Agent] = NearSince[Agent] or Now
+                Seen[Agent] = true
+                Longest = math.max(Longest, Now - NearSince[Agent])
+            end
+        end
+
+        -- whoever left the range (or swapped out) starts over
+        for Agent in NearSince do
+            if not Seen[Agent] then
+                NearSince[Agent] = nil
+            end
+        end
+
+        return Longest
+    end
+
     return EntityState :: BehaviorTypes.EntityState
 end
 
@@ -178,6 +240,11 @@ local function EntityCanAttackTarget(Entity: AbilityTypes.ServerEnemy): boolean
 
     if Entity:GetState() == 'Attacking' then
         return false --, 'Already attacking'
+    end
+
+    -- mid dash/run, the client wouldn't stop it for the attack
+    if Entity:IsAbilityMoving() then
+        return false
     end
 
     if not Targets:CanAttackTarget(EntityTarget, Entity) then
@@ -229,7 +296,41 @@ local function UpdateEntityBehavior(Behavior: BehaviorTypes.EntityBehaviorState,
     local CurrentPhaseId = Behavior.CurrentPhase.Name
     local PhasePatternPool = Behavior.PhasePatterns[CurrentPhaseId]
 
+    -- the gap only starts counting once the last attack is over
+    local NoPattern = string.len(Behavior.CurrentPattern) <= 0
+    if NoPattern and Entity:GetState() ~= 'Idle' then
+        Behavior.NextPatternAt = os.clock() + Behavior.GapLength
+    end
+
+    local Resting = NoPattern and os.clock() < Behavior.NextPatternAt
+
+    -- conditional patterns jump in as long as the current one hasn't started yet
+    local NotStarted = (NoPattern and not Resting) or (not NoPattern and Behavior.PatternProgress == 1)
+    for _, PatternObject in PhasePatternPool do
+        local PatternData = Behavior.Patterns[PatternObject.Name]
+        if not PatternData.Condition then
+            continue
+        end
+
+        -- always run it, conditions can be tracking things over time
+        local Passed = PatternData.Condition()
+        local OnCooldown = typeof(PatternData.CooldownTime) == 'number' and (os.clock() - Behavior.Cooldowns[PatternObject.Name].Time < PatternData.CooldownTime)
+
+        if Passed and NotStarted and not OnCooldown and Behavior.CurrentPattern ~= PatternObject.Name then
+            Behavior.PatternProgress = 1
+            Behavior.CurrentPattern = PatternObject.Name
+            Behavior.Cooldowns[PatternObject.Name].Time = os.clock()
+
+            RunEvent(Behavior, GameEnum.EntityBehaviorEvent.PatternUsed, PatternObject.Name)
+            NotStarted = false
+        end
+    end
+
     if string.len(Behavior.CurrentPattern) <= 0 then
+        if Resting then
+            return
+        end
+
         local Choices = {}
         local SinglePattern = #PhasePatternPool == 1
 
@@ -251,6 +352,10 @@ local function UpdateEntityBehavior(Behavior: BehaviorTypes.EntityBehaviorState,
             end
 
             if Behavior.OncePatterns[PatternObject.Name] then
+                continue
+            end
+
+            if PatternData.Condition then
                 continue
             end
             
@@ -318,6 +423,10 @@ local function UpdateEntityBehavior(Behavior: BehaviorTypes.EntityBehaviorState,
             end
             
             Behavior.CurrentPattern = ''
+
+            local Gap = Behavior.PatternGap
+            Behavior.GapLength = if Gap then Gap[1] + math.random() * (Gap[2] - Gap[1]) else 0
+            Behavior.NextPatternAt = os.clock() + Behavior.GapLength
         end
 
         -- A recruit has no player to wait on, nothing about it is client-predicted.

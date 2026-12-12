@@ -23,11 +23,8 @@ function Ability:Play(Enemy: Types.EnemyClass)
 				Active_Time = Attack_Time,
 			})
 
+			-- the shots come from the server (Attack 6 fires 3)
 			Ability:Effect('Pain_Attack1', Enemy, 'Charge')
-		end,},
-
-		{Ability:FromData('Shoot_Time'), function()
-			Ability:Effect('Pain_Attack1', Enemy, 'Shoot', Ability:FromData('Projectile_Speed'), Ability:FromData('Projectile_Time'))
 		end,},
 	})
 end

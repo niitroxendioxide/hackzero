@@ -184,8 +184,9 @@ function Camera:Init()
 			Camera.__Rotation += MouseDelta*Rad(Settings.Sensitivity)
 			Camera.__Rotation = Vector2.new(Camera.__Rotation.X, Clamp(Camera.__Rotation.Y, Rad(Settings.Min_Angle), Rad(Settings.Max_Angle)))
 		elseif Input.UserInputType == Enum.UserInputType.Gamepad1 and Input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			-- same deadzone as movement, else a resting stick keeps turning the camera
 			local Delta = Vector2.new(Input.Position.X, Input.Position.Y)
-			Camera.__Moving_Delta = Delta
+			Camera.__Moving_Delta = if Delta.Magnitude > 0.2 then Delta else Vector2.zero
 		end
 	end)
 end

@@ -59,7 +59,7 @@ end
 function Service:GrabEnemy(Caster: Types.ServerAgentClass, Enemy: Types.Enemy, Time: number?, Offset: CFrame?)
     local EnemyId = Enemy:GetId()
 
-    if table.find(Service.__Enemies, EnemyId) then
+    if table.find(Service.__Enemies, EnemyId) or Enemy:HasTag('Unstoppable') then
         return false
     end
 
