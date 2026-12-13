@@ -67,17 +67,35 @@ function Ability:Play(Caster: Types.ServerAgent, _, State, Context): ()
 	Hit.Damage = Damage;
 	Hit.Daze = Daze;
 
-	Ability:Begin(Caster, {
+	const Frames = {
 		{0, function()
 			Caster:SwitchState('Attacking', 0.25)
 		end},
+	}
 
-		{0.25, function()
+	if M1_Count == 3 then
+		const KiBlastHit = Ability:FromData("Ki_Blast_Hit", nil, SkillLevel)
+		const Interval = Ability:FromData("Ki_Blast_Interval")
+		const Start = Ability:FromData("Attack_Data", 3)[2]
+
+		for i = 0, 2 do
+			table.insert(Frames, {Start + i * Interval, function()
+				local Object
+				Object = Ability:CreateMovingHitbox(Caster, Caster:GetPivot() * CFrame.new(0, 0, -2.5), vector.create(4, 4, 0), 120, 1, function(Target)
+					Object:Destroy()
+					Ability:Hit(Caster, Target, KiBlastHit)
+				end)
+			end})
+		end
+	else
+		table.insert(Frames, {0.25, function()
 			Ability:CreateHitbox(Caster, vector.create(0, 0, -4), vector.create(6, 6, 6), function(Enemy)
 				Ability:Hit(Caster, Enemy, Hit)
 			end)
-		end}
-	})
+		end})
+	end
+
+	Ability:Begin(Caster, Frames)
 end
 
 return Ability

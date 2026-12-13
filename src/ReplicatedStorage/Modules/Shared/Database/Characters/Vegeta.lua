@@ -91,7 +91,18 @@ return {
 						10,
 						0.2
 					},
-				}
+				},
+
+				-- third M1: 3 ki blasts starting at Attack_Data[3]'s hit time
+				Ki_Blast_Interval = 0.183,
+				Ki_Blast_Hit = {
+					Damage = 40,
+					Daze = 6,
+					Stun = 0.7,
+					Affliction_Buildup = 15,
+					HitType = 'Blunt',
+					Affliction = 'Energy',
+				},
 			}
 		},
 	},

@@ -9,6 +9,8 @@ local Types = require(Shared.Types.Abilities)
 local AbilityClass = require(Client.Classes.Ability)
 
 --
+const HIT_EFFECT = {Highlight = true, Audio = 'General/Effects/Hit_Punch'}
+
 local Ability = AbilityClass.new(true)
 
 Ability:ConnectHook(GameEnum.AbilityHooks.BeforeBeginConnection, function(Agent)
@@ -95,13 +97,24 @@ function Ability:Play(Caster: Types.Caster, _, State, Context)
 			continue
 		end
 
-		Ability:UseAttackData(Sequence, Caster, Attack_Data, {
+		Ability:UseAttackData(Sequence, Caster, Attack_Data, M1_Count ~= 3 and {
 			Size = vector.create(6, 6, 6),
 			Offset = vector.create(0, 0, -3),
 			Hit_Function = function(Target)
-				Ability:Hit(Caster, Target, {})
+				Ability:Hit(Caster, Target, {EffectData = HIT_EFFECT})
 			end
-		})
+		} or nil)
+	end
+
+	if M1_Count == 3 then
+		const Start = Ability:FromData("Attack_Data", 3)[2]
+		const Interval = Ability:FromData("Ki_Blast_Interval")
+
+		for i = 0, 2 do
+			Sequence:Add(Start + i * Interval, function()
+				Ability:Effect("Vegeta_KiBlast", Caster, i % 2 == 1)
+			end)
+		end
 	end
 
 	Sequence:Start()
